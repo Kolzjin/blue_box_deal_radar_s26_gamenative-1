@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blue Box Deal Radar — CheapShark + Library Matcher</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #171f27;
+      --panel-alt: #1e2833;
+      --border: #2b3847;
+      --accent: #2bb3c0;
+      --accent-dim: rgba(43, 179, 192, 0.16);
+      --text: #e6edf3;
+      --muted: #8b9bb0;
+      --good: #3fb950;
+      --warn: #d29922;
+      --bad: #f85149;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+    .badge-hw {
+      font-size: 0.75rem;
+      background: var(--accent-dim);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 1.25rem;
+    }
+    .controls {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.9rem;
+      margin-bottom: 1.25rem;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      font-size: 0.8rem;
+      color: var(--muted);
+      gap: 0.35rem;
+    }
+    .checkbox-row {
+      flex-direction: row;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--text);
+      padding-top: 0.4rem;
+    }
+    .checkbox-row input {
+      width: auto;
+      margin: 0;
+    }
+    input, select, button {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.5rem 0.65rem;
+      font-size: 0.9rem;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #081216;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      align-self: end;
+    }
+    button.primary:hover { filter: brightness(1.08); }
+    button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+    .tag-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-bottom: 1rem;
+    }
+    .pill {
+      font-size: 0.75rem;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      color: var(--text);
+    }
+    .pill.boost { border-color: var(--accent); color: var(--accent); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .card-top {
+      display: flex;
+      gap: 0.75rem;
+      padding: 0.85rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-top img {
+      width: 110px;
+      height: 52px;
+      object-fit: cover;
+      border-radius: 4px;
+      background: #0b0f14;
+      flex-shrink: 0;
+    }
+    .card-title {
+      font-weight: 700;
+      font-size: 0.98rem;
+      margin: 0 0 0.25rem 0;
+    }
+    .card-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .card-body {
+      padding: 0.85rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .scores {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      font-size: 0.75rem;
+    }
+    .chip {
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      font-weight: 600;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+    }
+    .chip.tier1 { color: var(--good); border-color: var(--good); }
+    .chip.tier2 { color: var(--warn); border-color: var(--warn); }
+    .chip.indie { color: var(--accent); border-color: var(--accent); }
+    .chip.gn-s { color: #3fb950; border-color: rgba(63, 185, 80, 0.55); }
+    .chip.gn-a { color: #2bb3c0; border-color: rgba(43, 179, 192, 0.55); }
+    .chip.gn-b { color: #d29922; border-color: rgba(210, 153, 34, 0.55); }
+    .chip.gn-c { color: #f85149; border-color: rgba(248, 81, 73, 0.55); }
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 0.5rem;
+      border-top: 1px solid var(--border);
+    }
+    .price-box {
+      display: flex;
+      align-items: baseline;
+      gap: 0.45rem;
+    }
+    .sale-price {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--good);
+    }
+    .orig-price {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+    .deal-btn {
+      background: var(--accent-dim);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      text-decoration: none;
+      padding: 0.35rem 0.75rem;
+      border-radius: 5px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .deal-btn:hover { background: var(--accent); color: #081216; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>
+      Blue Box Deal Radar
+      <span class="badge-hw">Blue Box: i5-8400T · WX 3100 4GB</span>
+      <span class="badge-hw" id="s26Badge">S26+ GameNative: Snapdragon 8 Elite Gen 5</span>
+    </h1>
+    <div style="font-size:0.82rem;color:var(--muted);">
+      Library: <strong id="libCount">0</strong> titles loaded (<span id="libSource">embedded CSV</span>)
+    </div>
+  </header>
+
+  <main>
+    <section class="controls">
+      <label>
+        Override Library (CSV or Enriched JSON)
+        <input type="file" id="libFile" accept=".csv,.json" />
+      </label>
+      <label>
+        Storefront
+        <select id="storeSelect">
+          <option value="1">Steam (Store 1)</option>
+          <option value="7">GOG (Store 7 · DRM-Free)</option>
+          <option value="">All CheapShark Stores</option>
+          <option value="15">Fanatical</option>
+          <option value="3">GreenManGaming</option>
+        </select>
+      </label>
+      <label>
+        Max Price (USD)
+        <input type="number" id="maxPrice" value="25" min="1" max="100" />
+      </label>
+      <label>
+        Min Rating (%)
+        <input type="number" id="minRating" value="0" min="0" max="98" />
+      </label>
+      <label>
+        Blue Box Hardware Filter
+        <select id="hwMode">
+          <option value="strict">Tier 1 & 2 Only (Hide Heavy AAA/UE5)</option>
+          <option value="indie">Tier 1 Only (Indie / 2D / Pre-2019)</option>
+          <option value="all">Show All (Penalize Heavy)</option>
+        </select>
+      </label>
+      <label>
+        S26 GameNative SoC Profile
+        <select id="s26Soc">
+          <option value="sd8eg5">S26+ Snapdragon 8 Elite Gen 5 (Adreno)</option>
+          <option value="exynos2600">S26 Exynos 2600 (Xclipse / RADV)</option>
+        </select>
+      </label>
+      <label>
+        Min S26 GameNative Grade
+        <select id="minGnGrade">
+          <option value="C">Any (S, A, B, C)</option>
+          <option value="B">B or higher (Playable+)</option>
+          <option value="A">A or S only (Smooth / Handheld-Ready)</option>
+        </select>
+      </label>
+      <label class="checkbox-row" title="Include non-sale catalog items when a store like GOG has few active sales">
+        <input type="checkbox" id="onSaleOnly" />
+        Active sales only (onSale=1)
+      </label>
+      <button class="primary" id="scanBtn">Scan CheapShark Deals</button>
+    </section>
+
+    <div class="status-bar">
+      <span id="statusText">Embedded 326-title CSV library active. Click Scan to fetch deals.</span>
+      <span id="cacheInfo"></span>
+    </div>
+
+    <div class="tag-pills" id="tasteProfilePills"></div>
+    <section class="grid" id="resultsGrid"></section>
+  </main>
+
+  <script>
+    const EMBEDDED_LIBRARY = [{"title": "Deadlock", "clean_title": "Deadlock", "price_cad": "", "release_date": "TBA"}, {"title": "Hyper Light Drifter", "clean_title": "Hyper Light Drifter", "price_cad": "CDN$ 21.99", "release_date": "Mar 2016"}, {"title": "VRChat", "clean_title": "VRChat", "price_cad": "Free", "release_date": "Feb 2017"}, {"title": "PAYDAY 2", "clean_title": "PAYDAY 2", "price_cad": "CDN$ 6.49", "release_date": "Aug 2013"}, {"title": "Sid Meier's Civilization®: Beyond Earth™", "clean_title": "Sid Meier's Civilization: Beyond Earth", "price_cad": "CDN$ 39.99", "release_date": "Oct 2014"}, {"title": "Dota 2", "clean_title": "Dota 2", "price_cad": "Free", "release_date": "Jul 2013"}, {"title": "Warhammer: Vermintide 2", "clean_title": "Warhammer: Vermintide 2", "price_cad": "CDN$ 3.89", "release_date": "Mar 2018"}, {"title": "Warhammer 40,000: Gladius - Relics of War", "clean_title": "Warhammer 40,000: Gladius - Relics of War", "price_cad": "CDN$ 43.96", "release_date": "Jul 2018"}, {"title": "Eternal Card Game", "clean_title": "Eternal Card Game", "price_cad": "Free", "release_date": "Nov 2018"}, {"title": "Warhammer 40,000: Battlesector", "clean_title": "Warhammer 40,000: Battlesector", "price_cad": "CDN$ 54.72", "release_date": "Jul 2021"}, {"title": "Shadow of the Tomb Raider: Definitive Edition", "clean_title": "Shadow of the Tomb Raider: Definitive Edition", "price_cad": "CDN$ 51.99", "release_date": "Sep 2018"}, {"title": "Deus Ex: Human Revolution", "clean_title": "Deus Ex: Human Revolution", "price_cad": "", "release_date": ""}, {"title": "Yooka-Laylee and the Impossible Lair", "clean_title": "Yooka-Laylee and the Impossible Lair", "price_cad": "CDN$ 33.99", "release_date": "Oct 2019"}, {"title": "Black Desert", "clean_title": "Black Desert", "price_cad": "CDN$ 12.99", "release_date": "May 2017"}, {"title": "NARUTO SHIPPUDEN: Ultimate Ninja STORM 3 Full Burst HD", "clean_title": "NARUTO SHIPPUDEN: Ultimate Ninja STORM 3 Full Burst HD", "price_cad": "CDN$ 34.99", "release_date": "Oct 2013"}, {"title": "Mount & Blade: Warband", "clean_title": "Mount & Blade: Warband", "price_cad": "CDN$ 25.99", "release_date": "Mar 2010"}, {"title": "BioShock™ Remastered", "clean_title": "BioShock Remastered", "price_cad": "CDN$ 21.99", "release_date": "Sep 2016"}, {"title": "Warhammer 40,000: Space Marine 2", "clean_title": "Warhammer 40,000: Space Marine 2", "price_cad": "CDN$ 19.99", "release_date": "Sep 2024"}, {"title": "Bionic Commando: Rearmed", "clean_title": "Bionic Commando: Rearmed", "price_cad": "CDN$ 14.99", "release_date": "Aug 2008"}, {"title": "Vindictus", "clean_title": "Vindictus", "price_cad": "Free", "release_date": "Jun 2012"}, {"title": "Tree of Savior (English Ver.)", "clean_title": "Tree of Savior (English Ver.)", "price_cad": "Free", "release_date": "Mar 2016"}, {"title": "Torchlight II", "clean_title": "Torchlight II", "price_cad": "CDN$ 21.99", "release_date": "Sep 2012"}, {"title": "Heavy Rain", "clean_title": "Heavy Rain", "price_cad": "CDN$ 29.99", "release_date": "Jun 2020"}, {"title": "Sonic the Hedgehog 4 - Episode II", "clean_title": "Sonic the Hedgehog 4 - Episode II", "price_cad": "CDN$ 13.49", "release_date": "May 2012"}, {"title": "Tabletop Simulator", "clean_title": "Tabletop Simulator", "price_cad": "CDN$ 25.99", "release_date": "Jun 2015"}, {"title": "Child of Light", "clean_title": "Child of Light", "price_cad": "CDN$ 4.49", "release_date": "Apr 2014"}, {"title": "Bitburner", "clean_title": "Bitburner", "price_cad": "Free", "release_date": "Dec 2021"}, {"title": "State of Decay", "clean_title": "State of Decay", "price_cad": "", "release_date": "Nov 2013"}, {"title": "Clair Obscur: Expedition 33", "clean_title": "Clair Obscur: Expedition 33", "price_cad": "CDN$ 62.39", "release_date": "Apr 2025"}, {"title": "Shrine", "clean_title": "Shrine", "price_cad": "Free", "release_date": "Nov 2019"}, {"title": "Don't Starve Together", "clean_title": "Don't Starve Together", "price_cad": "CDN$ 16.99", "release_date": "Apr 2016"}, {"title": "Darksiders Warmastered Edition", "clean_title": "Darksiders Warmastered Edition", "price_cad": "CDN$ 21.99", "release_date": "Nov 2016"}, {"title": "Machinarium", "clean_title": "Machinarium", "price_cad": "CDN$ 25.99", "release_date": "Oct 2009"}, {"title": "Sid Meier's Civilization® V", "clean_title": "Sid Meier's Civilization V", "price_cad": "CDN$ 32.99", "release_date": "Sep 2010"}, {"title": "I Love You, Colonel Sanders! A Finger Lickin’ Good Dating Simulator", "clean_title": "I Love You, Colonel Sanders! A Finger Lickin’ Good Dating Simulator", "price_cad": "Free", "release_date": "Sep 2019"}, {"title": "Paladins®", "clean_title": "Paladins", "price_cad": "Free", "release_date": "May 2018"}, {"title": "Clicker Heroes", "clean_title": "Clicker Heroes", "price_cad": "Free", "release_date": "May 2015"}, {"title": "RIFT", "clean_title": "RIFT", "price_cad": "Free", "release_date": "Oct 2013"}, {"title": "Doki Doki Literature Club!", "clean_title": "Doki Doki Literature Club!", "price_cad": "Free", "release_date": "Sep 2017"}, {"title": "Unturned", "clean_title": "Unturned", "price_cad": "Free", "release_date": "Jul 2017"}, {"title": "Path of Exile", "clean_title": "Path of Exile", "price_cad": "Free", "release_date": "Oct 2013"}, {"title": "Borderlands 2", "clean_title": "Borderlands 2", "price_cad": "CDN$ 21.99", "release_date": "Sep 2012"}, {"title": "Realm of the Mad God Exalt", "clean_title": "Realm of the Mad God Exalt", "price_cad": "Free", "release_date": "Feb 2012"}, {"title": "Crusader Kings II", "clean_title": "Crusader Kings II", "price_cad": "Free", "release_date": "Feb 2012"}, {"title": "Undertale", "clean_title": "Undertale", "price_cad": "CDN$ 2.19", "release_date": "Sep 2015"}, {"title": "Warhammer 40,000: Boltgun", "clean_title": "Warhammer 40,000: Boltgun", "price_cad": "CDN$ 8.99", "release_date": "May 2023"}, {"title": "Counter-Strike 2", "clean_title": "Counter-Strike 2", "price_cad": "Free", "release_date": "Aug 2012"}, {"title": "FPV Drone Simulator", "clean_title": "FPV Drone Simulator", "price_cad": "Free", "release_date": "Sep 2017"}, {"title": "Sword of the Stars II: Enhanced Edition", "clean_title": "Sword of the Stars II: Enhanced Edition", "price_cad": "CDN$ 26.99", "release_date": "Nov 2012"}, {"title": "Diablo® IV", "clean_title": "Diablo IV", "price_cad": "CDN$ 66.99", "release_date": "Oct 2023"}, {"title": "Darkest Dungeon®", "clean_title": "Darkest Dungeon", "price_cad": "CDN$ 4.87", "release_date": "Jan 2016"}, {"title": "Terraria", "clean_title": "Terraria", "price_cad": "CDN$ 12.99", "release_date": "May 2011"}, {"title": "Grindstone", "clean_title": "Grindstone", "price_cad": "CDN$ 22.79", "release_date": "Jun 2022"}, {"title": "Resident Evil Revelations", "clean_title": "Resident Evil Revelations", "price_cad": "CDN$ 7.49", "release_date": "May 2013"}, {"title": "Hades", "clean_title": "Hades", "price_cad": "CDN$ 32.50", "release_date": "Sep 2020"}, {"title": "Resident Evil 5", "clean_title": "Resident Evil 5", "price_cad": "CDN$ 7.49", "release_date": "Sep 2009"}, {"title": "BioShock™", "clean_title": "BioShock", "price_cad": "CDN$ 21.99", "release_date": "Aug 2007"}, {"title": "BioShock Infinite", "clean_title": "BioShock Infinite", "price_cad": "CDN$ 32.99", "release_date": "Mar 2013"}, {"title": "Hammerfight", "clean_title": "Hammerfight", "price_cad": "Free", "release_date": "Sep 2009"}, {"title": "EVGA Precision X1", "clean_title": "EVGA Precision X1", "price_cad": "Free", "release_date": "Sep 2018"}, {"title": "FOR HONOR™", "clean_title": "FOR HONOR", "price_cad": "CDN$ 39.99", "release_date": "Feb 2017"}, {"title": "The Surge 2", "clean_title": "The Surge 2", "price_cad": "CDN$ 3.99", "release_date": "Sep 2019"}, {"title": "Blasphemous", "clean_title": "Blasphemous", "price_cad": "CDN$ 28.99", "release_date": "Sep 2019"}, {"title": "3DMark", "clean_title": "3DMark", "price_cad": "CDN$ 40.00", "release_date": ""}, {"title": "The Binding of Isaac: Rebirth", "clean_title": "The Binding of Isaac: Rebirth", "price_cad": "CDN$ 16.99", "release_date": "Nov 2014"}, {"title": "Risk of Rain (2013)", "clean_title": "Risk of Rain (2013)", "price_cad": "CDN$ 2.19", "release_date": "Nov 2013"}, {"title": "Painkiller Overdose", "clean_title": "Painkiller Overdose", "price_cad": "CDN$ 6.99", "release_date": "Oct 2007"}, {"title": "Beyond: Two Souls", "clean_title": "Beyond: Two Souls", "price_cad": "CDN$ 29.99", "release_date": "Jun 2020"}, {"title": "Serious Sam Classic: The Second Encounter", "clean_title": "Serious Sam Classic: The Second Encounter", "price_cad": "CDN$ 7.79", "release_date": "Feb 2002"}, {"title": "Serious Sam Fusion", "clean_title": "Serious Sam Fusion", "price_cad": "CDN$ 16.99", "release_date": ""}, {"title": "Darksiders™", "clean_title": "Darksiders", "price_cad": "", "release_date": "Sep 2010"}, {"title": "Cities: Skylines", "clean_title": "Cities: Skylines", "price_cad": "CDN$ 39.99", "release_date": "Mar 2015"}, {"title": "Sonic the Hedgehog 4 - Episode I", "clean_title": "Sonic the Hedgehog 4 - Episode I", "price_cad": "CDN$ 13.49", "release_date": "Jan 2012"}, {"title": "BlazBlue: Continuum Shift Extend", "clean_title": "BlazBlue: Continuum Shift Extend", "price_cad": "CDN$ 21.99", "release_date": "Dec 2014"}, {"title": "Half-Life Deathmatch: Source", "clean_title": "Half-Life Deathmatch: Source", "price_cad": "CDN$ 12.49", "release_date": "May 2006"}, {"title": "MONSTER HUNTER RISE", "clean_title": "MONSTER HUNTER RISE", "price_cad": "CDN$ 11.99", "release_date": "Jan 2022"}, {"title": "Team Fortress 2", "clean_title": "Team Fortress 2", "price_cad": "Free", "release_date": "Oct 2007"}, {"title": "The Witcher 2: Assassins of Kings Enhanced Edition", "clean_title": "The Witcher 2: Assassins of Kings Enhanced Edition", "price_cad": "CDN$ 3.29", "release_date": "May 2011"}, {"title": "Warhammer 40,000: Speed Freeks", "clean_title": "Warhammer 40,000: Speed Freeks", "price_cad": "CDN$ 25.99", "release_date": "May 2025"}, {"title": "Medal of Honor(TM) Multiplayer", "clean_title": "Medal of Honor(TM) Multiplayer", "price_cad": "", "release_date": ""}, {"title": "Primal Carnage", "clean_title": "Primal Carnage", "price_cad": "CDN$ 8.79", "release_date": "Oct 2012"}, {"title": "Sid Meier’s Civilization® VI", "clean_title": "Sid Meier’s Civilization VI", "price_cad": "CDN$ 79.99", "release_date": "Oct 2016"}, {"title": "Left 4 Dead 2", "clean_title": "Left 4 Dead 2", "price_cad": "CDN$ 12.49", "release_date": "Nov 2009"}, {"title": "Dark Messiah of Might & Magic Multi-Player", "clean_title": "Dark Messiah of Might & Magic Multi-Player", "price_cad": "", "release_date": ""}, {"title": "Resident Evil 4 (2005)", "clean_title": "Resident Evil 4 (2005)", "price_cad": "CDN$ 7.49", "release_date": "Feb 2014"}, {"title": "Skullgirls 2nd Encore", "clean_title": "Skullgirls 2nd Encore", "price_cad": "CDN$ 28.99", "release_date": "Aug 2013"}, {"title": "Saints Row: The Third", "clean_title": "Saints Row: The Third", "price_cad": "CDN$ 13.99", "release_date": "Nov 2011"}, {"title": "Serious Sam Classics: Revolution", "clean_title": "Serious Sam Classics: Revolution", "price_cad": "CDN$ 12.99", "release_date": "Aug 2019"}, {"title": "XCOM®: Chimera Squad", "clean_title": "XCOM: Chimera Squad", "price_cad": "CDN$ 14.99", "release_date": "Apr 2020"}, {"title": "PC Building Simulator", "clean_title": "PC Building Simulator", "price_cad": "CDN$ 25.99", "release_date": "Jan 2019"}, {"title": "Titanfall® 2", "clean_title": "Titanfall 2", "price_cad": "CDN$ 39.99", "release_date": "Oct 2016"}, {"title": "Deponia", "clean_title": "Deponia", "price_cad": "CDN$ 1.09", "release_date": "Aug 2012"}, {"title": "Rayman® Legends", "clean_title": "Rayman Legends", "price_cad": "CDN$ 26.99", "release_date": "Sep 2013"}, {"title": "Far Cry® Primal", "clean_title": "Far Cry Primal", "price_cad": "CDN$ 9.99", "release_date": "Mar 2016"}, {"title": "A New Beginning - Final Cut", "clean_title": "A New Beginning - Final Cut", "price_cad": "CDN$ 1.29", "release_date": "Dec 2012"}, {"title": "Rise of Incarnates", "clean_title": "Rise of Incarnates", "price_cad": "", "release_date": ""}, {"title": "Little Nightmares Enhanced Edition", "clean_title": "Little Nightmares Enhanced Edition", "price_cad": "", "release_date": "Oct 2025"}, {"title": "MultiVersus", "clean_title": "MultiVersus", "price_cad": "", "release_date": "Jul 2022"}, {"title": "Planet of Lana", "clean_title": "Planet of Lana", "price_cad": "CDN$ 25.99", "release_date": "May 2023"}, {"title": "Urbek City Builder", "clean_title": "Urbek City Builder", "price_cad": "CDN$ 21.79", "release_date": "Jul 2022"}, {"title": "Tails of Iron", "clean_title": "Tails of Iron", "price_cad": "CDN$ 3.59", "release_date": "Sep 2021"}, {"title": "Warhammer Age of Sigmar: Storm Ground", "clean_title": "Warhammer Age of Sigmar: Storm Ground", "price_cad": "CDN$ 2.79", "release_date": "May 2021"}, {"title": "Detroit: Become Human", "clean_title": "Detroit: Become Human", "price_cad": "CDN$ 51.99", "release_date": "Jun 2020"}, {"title": "Ori and the Will of the Wisps", "clean_title": "Ori and the Will of the Wisps", "price_cad": "CDN$ 39.99", "release_date": "Mar 2020"}, {"title": "Warhammer 40,000: Inquisitor - Prophecy", "clean_title": "Warhammer 40,000: Inquisitor - Prophecy", "price_cad": "CDN$ 3.25", "release_date": "Jul 2019"}, {"title": "Warhammer Underworlds - Shadespire Edition (Classic)", "clean_title": "Warhammer Underworlds - Shadespire Edition (Classic)", "price_cad": "CDN$ 15.59", "release_date": "Apr 2020"}, {"title": "Lossless Scaling", "clean_title": "Lossless Scaling", "price_cad": "CDN$ 8.99", "release_date": "Dec 2018"}, {"title": "Tunche", "clean_title": "Tunche", "price_cad": "CDN$ 5.69", "release_date": "Nov 2021"}, {"title": "The Walking Dead: The Final Season", "clean_title": "The Walking Dead: The Final Season", "price_cad": "CDN$ 25.99", "release_date": "Aug 2018"}, {"title": "Gravity Circuit", "clean_title": "Gravity Circuit", "price_cad": "CDN$ 7.69", "release_date": "Jul 2023"}, {"title": "Dreadnought", "clean_title": "Dreadnought", "price_cad": "", "release_date": "Oct 2018"}, {"title": "I am not a Monster: First Contact", "clean_title": "I am not a Monster: First Contact", "price_cad": "CDN$ 11.60", "release_date": "Sep 2018"}, {"title": "Hellblade: Senua's Sacrifice VR Edition", "clean_title": "Hellblade: Senua's Sacrifice VR Edition", "price_cad": "", "release_date": "Jul 2018"}, {"title": "GRIS", "clean_title": "GRIS", "price_cad": "CDN$ 19.49", "release_date": "Dec 2018"}, {"title": "Vaporum", "clean_title": "Vaporum", "price_cad": "CDN$ 25.99", "release_date": "Sep 2017"}, {"title": "The Vagrant", "clean_title": "The Vagrant", "price_cad": "CDN$ 0.99", "release_date": "Jul 2018"}, {"title": "Sundered®: Eldritch Edition", "clean_title": "Sundered: Eldritch Edition", "price_cad": "CDN$ 23.99", "release_date": "Jul 2017"}, {"title": "The Walking Dead: A New Frontier", "clean_title": "The Walking Dead: A New Frontier", "price_cad": "CDN$ 19.49", "release_date": "Dec 2016"}, {"title": "Warhammer 40,000: Inquisitor - Martyr", "clean_title": "Warhammer 40,000: Inquisitor - Martyr", "price_cad": "CDN$ 6.49", "release_date": "Jun 2018"}, {"title": "PAC-MAN™ CHAMPIONSHIP EDITION 2", "clean_title": "PAC-MAN CHAMPIONSHIP EDITION 2", "price_cad": "CDN$ 12.99", "release_date": "Sep 2016"}, {"title": "Momodora: Reverie Under The Moonlight", "clean_title": "Momodora: Reverie Under The Moonlight", "price_cad": "CDN$ 2.19", "release_date": "Mar 2016"}, {"title": "Hellblade: Senua's Sacrifice", "clean_title": "Hellblade: Senua's Sacrifice", "price_cad": "CDN$ 39.99", "release_date": "Aug 2017"}, {"title": "Hue", "clean_title": "Hue", "price_cad": "CDN$ 16.99", "release_date": "Aug 2016"}, {"title": "DOOM", "clean_title": "DOOM", "price_cad": "CDN$ 24.99", "release_date": "May 2016"}, {"title": "Keep Talking and Nobody Explodes", "clean_title": "Keep Talking and Nobody Explodes", "price_cad": "CDN$ 19.49", "release_date": "Oct 2015"}, {"title": "Children of Morta", "clean_title": "Children of Morta", "price_cad": "CDN$ 28.99", "release_date": "Sep 2019"}, {"title": "Frostpunk", "clean_title": "Frostpunk", "price_cad": "CDN$ 38.99", "release_date": "Apr 2018"}, {"title": "Jotun: Valhalla Edition", "clean_title": "Jotun: Valhalla Edition", "price_cad": "CDN$ 17.99", "release_date": "Sep 2015"}, {"title": "20XX", "clean_title": "20XX", "price_cad": "CDN$ 16.99", "release_date": "Aug 2017"}, {"title": "Enter the Gungeon", "clean_title": "Enter the Gungeon", "price_cad": "CDN$ 19.49", "release_date": "Apr 2016"}, {"title": "NEON STRUCT", "clean_title": "NEON STRUCT", "price_cad": "CDN$ 19.99", "release_date": "May 2015"}, {"title": "Amerzone: The Explorer’s Legacy (1999)", "clean_title": "Amerzone: The Explorer’s Legacy (1999)", "price_cad": "CDN$ 17.99", "release_date": "Aug 2001"}, {"title": "Warface: Clutch", "clean_title": "Warface: Clutch", "price_cad": "", "release_date": "Apr 2012"}, {"title": "Guacamelee! Super Turbo Championship Edition", "clean_title": "Guacamelee! Super Turbo Championship Edition", "price_cad": "CDN$ 4.49", "release_date": "Aug 2014"}, {"title": "99 Levels To Hell", "clean_title": "99 Levels To Hell", "price_cad": "CDN$ 5.49", "release_date": "Feb 2014"}, {"title": "The Walking Dead: Season Two", "clean_title": "The Walking Dead: Season Two", "price_cad": "CDN$ 19.49", "release_date": "Dec 2013"}, {"title": "Viscera Cleanup Detail: Shadow Warrior", "clean_title": "Viscera Cleanup Detail: Shadow Warrior", "price_cad": "", "release_date": "Oct 2013"}, {"title": "Eldritch", "clean_title": "Eldritch", "price_cad": "CDN$ 15.99", "release_date": "Oct 2013"}, {"title": "Paranautical Activity: Deluxe Atonement Edition", "clean_title": "Paranautical Activity: Deluxe Atonement Edition", "price_cad": "CDN$ 10.99", "release_date": "Feb 2013"}, {"title": "Electronic Super Joy", "clean_title": "Electronic Super Joy", "price_cad": "CDN$ 8.99", "release_date": "Aug 2013"}, {"title": "Bionic Dues", "clean_title": "Bionic Dues", "price_cad": "CDN$ 3.24", "release_date": "Oct 2013"}, {"title": "Outlast", "clean_title": "Outlast", "price_cad": "CDN$ 19.49", "release_date": "Sep 2013"}, {"title": "Transistor", "clean_title": "Transistor", "price_cad": "CDN$ 25.99", "release_date": "May 2014"}, {"title": "Dust: An Elysian Tail", "clean_title": "Dust: An Elysian Tail", "price_cad": "CDN$ 16.99", "release_date": "May 2013"}, {"title": "Prison Architect", "clean_title": "Prison Architect", "price_cad": "CDN$ 39.99", "release_date": "Oct 2015"}, {"title": "Strike Suit Infinity", "clean_title": "Strike Suit Infinity", "price_cad": "CDN$ 3.59", "release_date": "Apr 2013"}, {"title": "Shadow Warrior", "clean_title": "Shadow Warrior", "price_cad": "CDN$ 38.99", "release_date": "Sep 2013"}, {"title": "Age of Wonders III", "clean_title": "Age of Wonders III", "price_cad": "CDN$ 39.99", "release_date": "Mar 2014"}, {"title": "FEZ", "clean_title": "FEZ", "price_cad": "CDN$ 10.99", "release_date": "May 2013"}, {"title": "Super Hexagon", "clean_title": "Super Hexagon", "price_cad": "CDN$ 3.89", "release_date": "Nov 2012"}, {"title": "Don't Starve", "clean_title": "Don't Starve", "price_cad": "CDN$ 11.49", "release_date": "Apr 2013"}, {"title": "Antichamber", "clean_title": "Antichamber", "price_cad": "CDN$ 21.99", "release_date": "Jan 2013"}, {"title": "Hotline Miami", "clean_title": "Hotline Miami", "price_cad": "CDN$ 12.99", "release_date": "Oct 2012"}, {"title": "Chivalry: Medieval Warfare", "clean_title": "Chivalry: Medieval Warfare", "price_cad": "CDN$ 27.99", "release_date": "Oct 2012"}, {"title": "Of Orcs And Men", "clean_title": "Of Orcs And Men", "price_cad": "CDN$ 1.79", "release_date": "Oct 2012"}, {"title": "Guacamelee! Gold Edition", "clean_title": "Guacamelee! Gold Edition", "price_cad": "CDN$ 17.99", "release_date": "Aug 2013"}, {"title": "Sonic Adventure 2", "clean_title": "Sonic Adventure 2", "price_cad": "CDN$ 13.49", "release_date": "Nov 2012"}, {"title": "Sonic & All-Stars Racing Transformed Collection", "clean_title": "Sonic & All-Stars Racing Transformed Collection", "price_cad": "CDN$ 26.99", "release_date": "Jan 2013"}, {"title": "Strike Suit Zero", "clean_title": "Strike Suit Zero", "price_cad": "", "release_date": "Jan 2013"}, {"title": "Legend of Grimrock", "clean_title": "Legend of Grimrock", "price_cad": "CDN$ 19.49", "release_date": "Apr 2012"}, {"title": "Hack, Slash, Loot", "clean_title": "Hack, Slash, Loot", "price_cad": "CDN$ 7.79", "release_date": "Apr 2012"}, {"title": "The Walking Dead", "clean_title": "The Walking Dead", "price_cad": "CDN$ 19.49", "release_date": "Apr 2012"}, {"title": "Saints Row IV: Re-Elected", "clean_title": "Saints Row IV: Re-Elected", "price_cad": "CDN$ 27.49", "release_date": "Aug 2013"}, {"title": "Indie Game: The Movie", "clean_title": "Indie Game: The Movie", "price_cad": "CDN$ 9.99", "release_date": "Jun 2012"}, {"title": "Gunpoint", "clean_title": "Gunpoint", "price_cad": "CDN$ 10.99", "release_date": "Jun 2013"}, {"title": "Awesomenauts", "clean_title": "Awesomenauts", "price_cad": "CDN$ 7.79", "release_date": "Aug 2012"}, {"title": "Crusader Kings Complete", "clean_title": "Crusader Kings Complete", "price_cad": "CDN$ 13.99", "release_date": "Feb 2012"}, {"title": "Alan Wake's American Nightmare", "clean_title": "Alan Wake's American Nightmare", "price_cad": "CDN$ 1.76", "release_date": "May 2012"}, {"title": "Orcs Must Die! 2", "clean_title": "Orcs Must Die! 2", "price_cad": "CDN$ 17.49", "release_date": "Jul 2012"}, {"title": "Costume Quest", "clean_title": "Costume Quest", "price_cad": "CDN$ 10.99", "release_date": "Oct 2011"}, {"title": "Monaco: What's Yours Is Mine", "clean_title": "Monaco: What's Yours Is Mine", "price_cad": "CDN$ 16.99", "release_date": "Apr 2013"}, {"title": "The Binding of Isaac", "clean_title": "The Binding of Isaac", "price_cad": "CDN$ 5.49", "release_date": "Sep 2011"}, {"title": "Bastion", "clean_title": "Bastion", "price_cad": "CDN$ 19.49", "release_date": "Aug 2011"}, {"title": "Space Pirates and Zombies", "clean_title": "Space Pirates and Zombies", "price_cad": "CDN$ 10.99", "release_date": "Aug 2011"}, {"title": "Breath of Death VII", "clean_title": "Breath of Death VII", "price_cad": "CDN$ 3.89", "release_date": "Jul 2011"}, {"title": "Cthulhu Saves the World", "clean_title": "Cthulhu Saves the World", "price_cad": "CDN$ 3.89", "release_date": "Jul 2011"}, {"title": "Alan Wake", "clean_title": "Alan Wake", "price_cad": "CDN$ 2.69", "release_date": "Feb 2012"}, {"title": "Orcs Must Die!", "clean_title": "Orcs Must Die!", "price_cad": "CDN$ 11.49", "release_date": "Oct 2011"}, {"title": "Inside a Star-filled Sky", "clean_title": "Inside a Star-filled Sky", "price_cad": "CDN$ 4.65", "release_date": "May 2011"}, {"title": "Hard Reset Extended Edition", "clean_title": "Hard Reset Extended Edition", "price_cad": "CDN$ 19.49", "release_date": "Jul 2012"}, {"title": "Dungeons of Dredmor", "clean_title": "Dungeons of Dredmor", "price_cad": "CDN$ 10.49", "release_date": "Jul 2011"}, {"title": "Revenge of the Titans", "clean_title": "Revenge of the Titans", "price_cad": "CDN$ 19.49", "release_date": "Mar 2011"}, {"title": "Steel Storm: Burning Retribution", "clean_title": "Steel Storm: Burning Retribution", "price_cad": "CDN$ 16.99", "release_date": "May 2011"}, {"title": "Frozen Synapse", "clean_title": "Frozen Synapse", "price_cad": "CDN$ 27.99", "release_date": "May 2011"}, {"title": "Sonic Adventure DX", "clean_title": "Sonic Adventure DX", "price_cad": "CDN$ 10.99", "release_date": "Mar 2011"}, {"title": "Sonic Generations Collection", "clean_title": "Sonic Generations Collection", "price_cad": "CDN$ 70.08", "release_date": "Nov 2011"}, {"title": "VVVVVV", "clean_title": "VVVVVV", "price_cad": "CDN$ 6.49", "release_date": "Sep 2010"}, {"title": "Age of Wonders", "clean_title": "Age of Wonders", "price_cad": "CDN$ 7.99", "release_date": "Oct 2010"}, {"title": "BIT.TRIP BEAT", "clean_title": "BIT.TRIP BEAT", "price_cad": "CDN$ 5.49", "release_date": "Nov 2010"}, {"title": "Amnesia: The Dark Descent", "clean_title": "Amnesia: The Dark Descent", "price_cad": "CDN$ 5.19", "release_date": "Sep 2010"}, {"title": "Atom Zombie Smasher", "clean_title": "Atom Zombie Smasher", "price_cad": "CDN$ 10.99", "release_date": "Mar 2011"}, {"title": "Warhammer 40,000: Space Marine - Anniversary Edition", "clean_title": "Warhammer 40,000: Space Marine - Anniversary Edition", "price_cad": "CDN$ 12.49", "release_date": "Sep 2011"}, {"title": "Pirates of Black Cove", "clean_title": "Pirates of Black Cove", "price_cad": "CDN$ 10.99", "release_date": "Aug 2011"}, {"title": "LIMBO", "clean_title": "LIMBO", "price_cad": "CDN$ 14.99", "release_date": "Aug 2011"}, {"title": "Sword of the Stars: Complete Collection", "clean_title": "Sword of the Stars: Complete Collection", "price_cad": "CDN$ 13.99", "release_date": "Oct 2008"}, {"title": "Serious Sam Classic: The First Encounter", "clean_title": "Serious Sam Classic: The First Encounter", "price_cad": "CDN$ 7.79", "release_date": "Mar 2001"}, {"title": "Torchlight", "clean_title": "Torchlight", "price_cad": "CDN$ 16.99", "release_date": "Oct 2009"}, {"title": "Super Meat Boy", "clean_title": "Super Meat Boy", "price_cad": "CDN$ 1.35", "release_date": "Nov 2010"}, {"title": "Nation Red", "clean_title": "Nation Red", "price_cad": "CDN$ 3.89", "release_date": "Aug 2010"}, {"title": "Dwarfs!?", "clean_title": "Dwarfs!?", "price_cad": "CDN$ 2.19", "release_date": "May 2011"}, {"title": "Sonic & SEGA All-Stars Racing", "clean_title": "Sonic & SEGA All-Stars Racing", "price_cad": "CDN$ 13.49", "release_date": "Mar 2010"}, {"title": "Osmos", "clean_title": "Osmos", "price_cad": "CDN$ 11.49", "release_date": "Aug 2009"}, {"title": "Cogs", "clean_title": "Cogs", "price_cad": "CDN$ 6.69", "release_date": "Apr 2009"}, {"title": "Crayon Physics Deluxe", "clean_title": "Crayon Physics Deluxe", "price_cad": "CDN$ 21.99", "release_date": "Jan 2009"}, {"title": "Gridrunner Revolution", "clean_title": "Gridrunner Revolution", "price_cad": "CDN$ 10.99", "release_date": "Feb 2010"}, {"title": "PAYDAY™ The Heist", "clean_title": "PAYDAY The Heist", "price_cad": "CDN$ 4.28", "release_date": "Oct 2011"}, {"title": "Zeno Clash", "clean_title": "Zeno Clash", "price_cad": "CDN$ 10.99", "release_date": "Apr 2009"}, {"title": "Warhammer® 40,000: Dawn of War® II Chaos Rising", "clean_title": "Warhammer 40,000: Dawn of War II Chaos Rising", "price_cad": "", "release_date": "Mar 2010"}, {"title": "And Yet It Moves", "clean_title": "And Yet It Moves", "price_cad": "CDN$ 11.99", "release_date": "Apr 2009"}, {"title": "Prince of Persia®", "clean_title": "Prince of Persia", "price_cad": "CDN$ 9.99", "release_date": "Dec 2008"}, {"title": "Heroes of Might & Magic V: Tribes of the East", "clean_title": "Heroes of Might & Magic V: Tribes of the East", "price_cad": "CDN$ 9.99", "release_date": "Oct 2007"}, {"title": "Heroes of Might & Magic V: Hammers of Fate", "clean_title": "Heroes of Might & Magic V: Hammers of Fate", "price_cad": "CDN$ 9.99", "release_date": "Nov 2006"}, {"title": "AaAaAA!!! - A Reckless Disregard for Gravity", "clean_title": "AaAaAA!!! - A Reckless Disregard for Gravity", "price_cad": "CDN$ 10.99", "release_date": "Sep 2009"}, {"title": "Warhammer 40,000: Dawn of War II - Anniversary Edition (Classic)", "clean_title": "Warhammer 40,000: Dawn of War II - Anniversary Edition (Classic)", "price_cad": "CDN$ 12.99", "release_date": "Feb 2009"}, {"title": "Heroes of Might & Magic V", "clean_title": "Heroes of Might & Magic V", "price_cad": "CDN$ 9.99", "release_date": "May 2006"}, {"title": "Warhammer® 40,000: Dawn of War® – Winter Assault", "clean_title": "Warhammer 40,000: Dawn of War – Winter Assault", "price_cad": "", "release_date": "Jan 2006"}, {"title": "Warhammer® 40,000: Dawn of War® - Soulstorm", "clean_title": "Warhammer 40,000: Dawn of War - Soulstorm", "price_cad": "", "release_date": "Mar 2008"}, {"title": "Saints Row 2", "clean_title": "Saints Row 2", "price_cad": "CDN$ 13.99", "release_date": "Jan 2009"}, {"title": "ENDLESS Legend™", "clean_title": "ENDLESS Legend", "price_cad": "CDN$ 9.74", "release_date": "Sep 2014"}, {"title": "The Ship Tutorial", "clean_title": "The Ship Tutorial", "price_cad": "", "release_date": ""}, {"title": "X-Blades", "clean_title": "X-Blades", "price_cad": "CDN$ 16.99", "release_date": "Feb 2009"}, {"title": "Mount & Blade", "clean_title": "Mount & Blade", "price_cad": "CDN$ 12.99", "release_date": "Sep 2008"}, {"title": "Warhammer 40,000: Dawn of War - Anniversary Edition (Classic)", "clean_title": "Warhammer 40,000: Dawn of War - Anniversary Edition (Classic)", "price_cad": "CDN$ 13.19", "release_date": "Jan 2006"}, {"title": "Warhammer® 40,000: Dawn of War® - Dark Crusade", "clean_title": "Warhammer 40,000: Dawn of War - Dark Crusade", "price_cad": "", "release_date": "Oct 2006"}, {"title": "Dark Messiah of Might & Magic", "clean_title": "Dark Messiah of Might & Magic", "price_cad": "CDN$ 2.49", "release_date": "Oct 2006"}, {"title": "The Ship: Murder Party", "clean_title": "The Ship: Murder Party", "price_cad": "CDN$ 10.99", "release_date": "Jul 2006"}, {"title": "The Ship: Single Player", "clean_title": "The Ship: Single Player", "price_cad": "", "release_date": "Nov 2006"}, {"title": "Killing Floor", "clean_title": "Killing Floor", "price_cad": "CDN$ 21.99", "release_date": "May 2009"}, {"title": "Team Fortress Classic", "clean_title": "Team Fortress Classic", "price_cad": "CDN$ 6.29", "release_date": "Apr 1999"}, {"title": "Half-Life: Opposing Force", "clean_title": "Half-Life: Opposing Force", "price_cad": "CDN$ 6.29", "release_date": "Nov 1999"}, {"title": "Half-Life", "clean_title": "Half-Life", "price_cad": "CDN$ 12.49", "release_date": "Nov 1998"}, {"title": "Half-Life: Blue Shift", "clean_title": "Half-Life: Blue Shift", "price_cad": "CDN$ 6.29", "release_date": "Jun 2001"}, {"title": "Half-Life 2", "clean_title": "Half-Life 2", "price_cad": "CDN$ 12.49", "release_date": "Nov 2004"}, {"title": "Half-Life 2: Deathmatch", "clean_title": "Half-Life 2: Deathmatch", "price_cad": "", "release_date": "Nov 2004"}, {"title": "Portal", "clean_title": "Portal", "price_cad": "CDN$ 12.49", "release_date": "Oct 2007"}, {"title": "Portal 2", "clean_title": "Portal 2", "price_cad": "CDN$ 12.49", "release_date": "Apr 2011"}, {"title": "Blood Bowl - Legendary Edition", "clean_title": "Blood Bowl - Legendary Edition", "price_cad": "", "release_date": "Oct 2010"}, {"title": "Dead Space™ 2", "clean_title": "Dead Space 2", "price_cad": "CDN$ 26.99", "release_date": "Jan 2011"}, {"title": "Braid", "clean_title": "Braid", "price_cad": "CDN$ 16.99", "release_date": "Apr 2009"}, {"title": "STRIDER™ / ストライダー飛竜®", "clean_title": "STRIDER / ストライダー飛竜", "price_cad": "CDN$ 19.99", "release_date": "Feb 2014"}, {"title": "Universe Sandbox Legacy", "clean_title": "Universe Sandbox Legacy", "price_cad": "", "release_date": "Apr 2011"}, {"title": "Kung Fu Strike - The Warrior's Rise", "clean_title": "Kung Fu Strike - The Warrior's Rise", "price_cad": "CDN$ 10.99", "release_date": "Jul 2012"}, {"title": "Serious Sam 3: BFE", "clean_title": "Serious Sam 3: BFE", "price_cad": "CDN$ 38.99", "release_date": "Nov 2011"}, {"title": "EARTH'S DAWN", "clean_title": "EARTH'S DAWN", "price_cad": "CDN$ 0.99", "release_date": "Dec 2016"}, {"title": "Mount & Blade: With Fire & Sword", "clean_title": "Mount & Blade: With Fire & Sword", "price_cad": "CDN$ 12.99", "release_date": "May 2011"}, {"title": "Resident Evil Revelations 2", "clean_title": "Resident Evil Revelations 2", "price_cad": "CDN$ 7.49", "release_date": "Feb 2015"}, {"title": "DARK SOULS™: Prepare To Die™ Edition", "clean_title": "DARK SOULS: Prepare To Die Edition", "price_cad": "", "release_date": "Aug 2012"}, {"title": "Rise of the Tomb Raider™", "clean_title": "Rise of the Tomb Raider", "price_cad": "CDN$ 38.99", "release_date": "Feb 2016"}, {"title": "Tomb Raider Game of the Year", "clean_title": "Tomb Raider Game of the Year", "price_cad": "CDN$ 25.99", "release_date": "Mar 2013"}, {"title": "Warframe", "clean_title": "Warframe", "price_cad": "Free", "release_date": "Mar 2013"}, {"title": "AquaNox 2: Revelation", "clean_title": "AquaNox 2: Revelation", "price_cad": "CDN$ 5.49", "release_date": "Aug 2003"}, {"title": "Little Nightmares", "clean_title": "Little Nightmares", "price_cad": "CDN$ 26.99", "release_date": "Apr 2017"}, {"title": "Dishonored", "clean_title": "Dishonored", "price_cad": "CDN$ 14.99", "release_date": "Oct 2012"}, {"title": "Medal of Honor™", "clean_title": "Medal of Honor", "price_cad": "CDN$ 26.99", "release_date": "Oct 2010"}, {"title": "Dark Void™ Zero", "clean_title": "Dark Void Zero", "price_cad": "", "release_date": "Apr 2010"}, {"title": "Hacknet", "clean_title": "Hacknet", "price_cad": "CDN$ 1.94", "release_date": "Aug 2015"}, {"title": "Metal Drift", "clean_title": "Metal Drift", "price_cad": "CDN$ 10.99", "release_date": "Oct 2009"}, {"title": "Capsized", "clean_title": "Capsized", "price_cad": "CDN$ 2.59", "release_date": "Apr 2011"}, {"title": "Sacred 2 Gold", "clean_title": "Sacred 2 Gold", "price_cad": "", "release_date": ""}, {"title": "Quake II", "clean_title": "Quake II", "price_cad": "CDN$ 13.49", "release_date": "Nov 1997"}, {"title": "Mirror's Edge™", "clean_title": "Mirror's Edge", "price_cad": "CDN$ 29.99", "release_date": "Jan 2009"}, {"title": "STAR WARS™ Jedi Knight - Jedi Academy™", "clean_title": "STAR WARS Jedi Knight - Jedi Academy", "price_cad": "CDN$ 12.99", "release_date": "Sep 2003"}, {"title": "Dead Space (2008)", "clean_title": "Dead Space (2008)", "price_cad": "CDN$ 26.99", "release_date": "Oct 2008"}, {"title": "Precipice of Darkness, Episode One", "clean_title": "Precipice of Darkness, Episode One", "price_cad": "CDN$ 8.79", "release_date": "May 2008"}, {"title": "Precipice of Darkness, Episode Two", "clean_title": "Precipice of Darkness, Episode Two", "price_cad": "CDN$ 8.79", "release_date": "Oct 2008"}, {"title": "Starscape", "clean_title": "Starscape", "price_cad": "CDN$ 10.99", "release_date": "Mar 2003"}, {"title": "AquaNox", "clean_title": "AquaNox", "price_cad": "CDN$ 5.49", "release_date": "Nov 2001"}, {"title": "Risen 2: Dark Waters", "clean_title": "Risen 2: Dark Waters", "price_cad": "CDN$ 10.99", "release_date": "Apr 2012"}, {"title": "Ultra Street Fighter® IV", "clean_title": "Ultra Street Fighter IV", "price_cad": "CDN$ 49.99", "release_date": "Aug 2014"}, {"title": "Darksiders II", "clean_title": "Darksiders II", "price_cad": "", "release_date": ""}, {"title": "Star Ruler", "clean_title": "Star Ruler", "price_cad": "CDN$ 8.99", "release_date": "Sep 2010"}, {"title": "Vessel", "clean_title": "Vessel", "price_cad": "CDN$ 6.49", "release_date": "Mar 2012"}, {"title": "Crysis 2 - Maximum Edition", "clean_title": "Crysis 2 - Maximum Edition", "price_cad": "CDN$ 39.99", "release_date": "Mar 2011"}, {"title": "Batman: Arkham City - Game of the Year Edition", "clean_title": "Batman: Arkham City - Game of the Year Edition", "price_cad": "CDN$ 3.99", "release_date": "Sep 2012"}, {"title": "Hitman: Sniper Challenge", "clean_title": "Hitman: Sniper Challenge", "price_cad": "", "release_date": ""}, {"title": "Lone Survivor: The Director's Cut", "clean_title": "Lone Survivor: The Director's Cut", "price_cad": "CDN$ 12.99", "release_date": "Apr 2012"}, {"title": "Mark of the Ninja", "clean_title": "Mark of the Ninja", "price_cad": "", "release_date": ""}, {"title": "LOST PLANET® 3", "clean_title": "LOST PLANET 3", "price_cad": "CDN$ 34.99", "release_date": "Aug 2013"}, {"title": "Mad Max", "clean_title": "Mad Max", "price_cad": "CDN$ 4.49", "release_date": "Sep 2015"}, {"title": "Warhammer: End Times - Vermintide", "clean_title": "Warhammer: End Times - Vermintide", "price_cad": "CDN$ 3.89", "release_date": "Oct 2015"}, {"title": "Dungeon of the ENDLESS™", "clean_title": "Dungeon of the ENDLESS", "price_cad": "CDN$ 3.89", "release_date": "Oct 2014"}, {"title": "Among the Sleep - Enhanced Edition", "clean_title": "Among the Sleep - Enhanced Edition", "price_cad": "CDN$ 19.49", "release_date": "Nov 2017"}, {"title": "Gigantic", "clean_title": "Gigantic", "price_cad": "", "release_date": "Jul 2017"}, {"title": "WildStar", "clean_title": "WildStar", "price_cad": "", "release_date": "Jun 2014"}, {"title": "BattleCON: Online", "clean_title": "BattleCON: Online", "price_cad": "Free", "release_date": "Sep 2018"}, {"title": "Defence Alliance 2", "clean_title": "Defence Alliance 2", "price_cad": "", "release_date": "Oct 2009"}, {"title": "XCOM® 2", "clean_title": "XCOM 2", "price_cad": "CDN$ 29.99", "release_date": "Feb 2016"}, {"title": "Shank 2", "clean_title": "Shank 2", "price_cad": "CDN$ 9.99", "release_date": "Feb 2012"}, {"title": "Trine 2: Complete Story", "clean_title": "Trine 2: Complete Story", "price_cad": "CDN$ 2.19", "release_date": "Jun 2013"}, {"title": "The Typing of The Dead: Overkill", "clean_title": "The Typing of The Dead: Overkill", "price_cad": "CDN$ 21.99", "release_date": "Oct 2013"}, {"title": "State of Decay: YOSE", "clean_title": "State of Decay: YOSE", "price_cad": "CDN$ 22.79", "release_date": "Apr 2015"}, {"title": "Faeria", "clean_title": "Faeria", "price_cad": "CDN$ 25.99", "release_date": "Mar 2017"}, {"title": "Injustice: Gods Among Us Ultimate Edition", "clean_title": "Injustice: Gods Among Us Ultimate Edition", "price_cad": "CDN$ 2.99", "release_date": "Nov 2013"}, {"title": "Warhammer 40,000: Dawn of War II - Retribution", "clean_title": "Warhammer 40,000: Dawn of War II - Retribution", "price_cad": "", "release_date": ""}, {"title": "Jet Set Radio", "clean_title": "Jet Set Radio", "price_cad": "", "release_date": "Sep 2012"}, {"title": "Metro 2033", "clean_title": "Metro 2033", "price_cad": "", "release_date": "Mar 2010"}, {"title": "Fallout: New Vegas", "clean_title": "Fallout: New Vegas", "price_cad": "CDN$ 13.49", "release_date": "Oct 2010"}, {"title": "MapleStory 2", "clean_title": "MapleStory 2", "price_cad": "", "release_date": ""}, {"title": "Fractured Space", "clean_title": "Fractured Space", "price_cad": "", "release_date": ""}, {"title": "Survarium", "clean_title": "Survarium", "price_cad": "", "release_date": "Apr 2015"}, {"title": "Mortal Kombat Komplete Edition", "clean_title": "Mortal Kombat Komplete Edition", "price_cad": "", "release_date": ""}, {"title": "Middle-earth™: Shadow of Mordor™", "clean_title": "Middle-earth: Shadow of Mordor", "price_cad": "CDN$ 5.99", "release_date": "Sep 2014"}, {"title": "BlazBlue: Calamity Trigger", "clean_title": "BlazBlue: Calamity Trigger", "price_cad": "CDN$ 10.99", "release_date": "Feb 2014"}, {"title": "Ryse: Son of Rome", "clean_title": "Ryse: Son of Rome", "price_cad": "CDN$ 13.99", "release_date": "Oct 2014"}, {"title": "SEGA Mega Drive and Genesis Classics", "clean_title": "SEGA Mega Drive and Genesis Classics", "price_cad": "", "release_date": "Jun 2010"}, {"title": "Magic: The Gathering - Duels of the Planeswalkers 2012", "clean_title": "Magic: The Gathering - Duels of the Planeswalkers 2012", "price_cad": "", "release_date": "Jun 2011"}, {"title": "Batman: Arkham City", "clean_title": "Batman: Arkham City", "price_cad": "", "release_date": "Nov 2011"}, {"title": "Dead Island", "clean_title": "Dead Island", "price_cad": "", "release_date": ""}, {"title": "XCOM: Enemy Unknown", "clean_title": "XCOM: Enemy Unknown", "price_cad": "CDN$ 21.99", "release_date": "Oct 2012"}, {"title": "Sonic CD", "clean_title": "Sonic CD", "price_cad": "", "release_date": "Jan 2012"}, {"title": "Hitman: Absolution™", "clean_title": "Hitman: Absolution", "price_cad": "CDN$ 24.99", "release_date": "Nov 2012"}, {"title": "Divine Divinity", "clean_title": "Divine Divinity", "price_cad": "CDN$ 6.49", "release_date": "Sep 2002"}, {"title": "Closers", "clean_title": "Closers", "price_cad": "", "release_date": "Feb 2018"}, {"title": "Edna & Harvey: Harvey's New Eyes", "clean_title": "Edna & Harvey: Harvey's New Eyes", "price_cad": "CDN$ 2.19", "release_date": "Oct 2012"}, {"title": "DmC: Devil May Cry", "clean_title": "DmC: Devil May Cry", "price_cad": "CDN$ 49.99", "release_date": "Jan 2013"}, {"title": "Remember Me", "clean_title": "Remember Me", "price_cad": "CDN$ 49.99", "release_date": "Jun 2013"}, {"title": "Burnout Paradise: The Ultimate Box", "clean_title": "Burnout Paradise: The Ultimate Box", "price_cad": "", "release_date": "Feb 2009"}, {"title": "GRID", "clean_title": "GRID", "price_cad": "", "release_date": ""}, {"title": "Vampire: The Masquerade - Bloodlines", "clean_title": "Vampire: The Masquerade - Bloodlines", "price_cad": "CDN$ 21.99", "release_date": "Nov 2004"}, {"title": "Just Cause 2", "clean_title": "Just Cause 2", "price_cad": "CDN$ 15.99", "release_date": "Mar 2010"}, {"title": "Skullgirls ∞Endless Beta∞", "clean_title": "Skullgirls ∞Endless Beta∞", "price_cad": "", "release_date": ""}, {"title": "Atlas Reactor", "clean_title": "Atlas Reactor", "price_cad": "", "release_date": "Oct 2016"}, {"title": "Warhammer Online: Age of Reckoning", "clean_title": "Warhammer Online: Age of Reckoning", "price_cad": "", "release_date": "Sep 2008"}, {"title": "Zombie Driver", "clean_title": "Zombie Driver", "price_cad": "", "release_date": ""}, {"title": "Vessel Demo", "clean_title": "Vessel Demo", "price_cad": "", "release_date": ""}, {"title": "Hyper Universe", "clean_title": "Hyper Universe", "price_cad": "", "release_date": ""}];
+
+    const BASELINE_TASTE_WEIGHTS = {
+      "Indie": 1.4,
+      "Action Roguelike": 1.6,
+      "Roguelite": 1.6,
+      "Action RPG": 1.5,
+      "Hack and Slash": 1.4,
+      "Boomer Shooter": 1.5,
+      "Metroidvania": 1.4,
+      "Turn-Based Tactics": 1.4,
+      "Tactical": 1.3,
+      "Warhammer 40K": 1.6,
+      "Isometric": 1.3,
+      "2D": 1.25,
+      "Sci-fi": 1.2,
+      "Dark Fantasy": 1.25,
+      "Platformer": 1.15,
+      "Controller": 1.2,
+      "Farming Sim": -2.0,
+      "Life Sim": -1.8,
+      "Visual Novel": -1.5,
+      "Dating Sim": -2.0
+    };
+
+    const HEAVY_AAA_KEYWORDS = [
+      "unreal engine 5", "ray tracing", "path tracing"
+    ];
+
+    const GRADE_RANK = { "S": 4, "A": 3, "B": 2, "C": 1 };
+
+    // Heuristic S26 GameNative rating estimator (S / A / B / C) for handheld / mobile translation
+    function estimateGameNativeRating(deal, meta, socProfile) {
+      const titleLower = (deal.title || "").toLowerCase();
+      const normalPrice = parseFloat(deal.normalPrice || "0");
+      const year = meta.releaseYear;
+      const isExynos = socProfile === "exynos2600";
+
+      // Heavy modern 3D / Unreal / demanding engines tend to struggle or need heavy tuning on mobile translation
+      const heavySignals = [
+        "unreal engine 5", "ray tracing", "path tracing", "cyberpunk",
+        "alan wake 2", "black myth", "warhammer 40,000: space marine 2"
+      ];
+      if (heavySignals.some(k => titleLower.includes(k)) || (normalPrice >= 59.99 && year >= 2023)) {
+        return {
+          grade: "C",
+          chipClass: "gn-c",
+          label: isExynos ? "GN: C (Heavy / Exynos RADV)" : "GN: C (Heavy x86/GPU)"
+        };
+      }
+
+      // Lightweight 2D, pixel, isometric, puzzle, turn-based, or older pre-2018 titles usually translate cleanly
+      const lightSignals = [
+        "2d", "pixel", "roguelike", "roguelite", "metroidvania", "tactics",
+        "puzzle", "visual novel", "deckbuilder", "survivors", "vampire"
+      ];
+      const hasLightSignal = lightSignals.some(k => titleLower.includes(k));
+
+      if ((meta.isLikelyIndie && (hasLightSignal || year <= 2021)) || year <= 2015) {
+        if (!isExynos || year <= 2019 || hasLightSignal) {
+          return {
+            grade: "S",
+            chipClass: "gn-s",
+            label: isExynos ? "GN: S (Light · DX11/BCn off)" : "GN: S (Handheld-Friendly)"
+          };
+        }
+      }
+
+      if (normalPrice <= 39.99 && year <= 2022) {
+        return {
+          grade: "A",
+          chipClass: "gn-a",
+          label: isExynos ? "GN: A (Tune DXVK/RADV)" : "GN: A (Smooth w/ Tuning)"
+        };
+      }
+
+      return {
+        grade: "B",
+        chipClass: "gn-b",
+        label: isExynos ? "GN: B (Thermal/Shader Watch)" : "GN: B (Playable w/ Tweaks)"
+      };
+    }
+
+    let ownedTitles = new Set();
+    let ownedAppIds = new Set();
+    let activeTasteWeights = { ...BASELINE_TASTE_WEIGHTS };
+    let storeMap = {};
+
+    function normalizeTitle(t) {
+      return (t || "")
+        .toLowerCase()
+        .replace(/[®™©]/g, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+    }
+
+    function parseCSV(text) {
+      const lines = text.split(/\r?\n/).filter(Boolean);
+      if (lines.length < 2) return [];
+      const headers = lines[0].split(",").map(h => h.trim());
+      return lines.slice(1).map(line => {
+        const cols = line.match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g) || [];
+        const obj = {};
+        headers.forEach((h, i) => {
+          obj[h] = (cols[i] || "").replace(/^"|"$/g, "").trim();
+        });
+        return obj;
+      });
+    }
+
+    function ingestLibrary(items, sourceLabel = "embedded CSV") {
+      ownedTitles.clear();
+      ownedAppIds.clear();
+      const tagCounts = {};
+
+      items.forEach(item => {
+        const rawTitle = item.clean_title || item.title || "";
+        if (rawTitle) ownedTitles.add(normalizeTitle(rawTitle));
+        if (item.steam_appid) ownedAppIds.add(String(item.steam_appid));
+
+        if (Array.isArray(item.tags)) {
+          item.tags.forEach(tag => {
+            tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+          });
+        }
+        if (Array.isArray(item.genres)) {
+          item.genres.forEach(g => {
+            tagCounts[g] = (tagCounts[g] || 0) + 1;
+          });
+        }
+      });
+
+      if (Object.keys(tagCounts).length > 0) {
+        const merged = { ...BASELINE_TASTE_WEIGHTS };
+        const maxCount = Math.max(...Object.values(tagCounts));
+        for (const [tag, count] of Object.entries(tagCounts)) {
+          if (merged[tag] !== undefined && merged[tag] < 0) continue;
+          const boost = 1 + (count / maxCount) * 0.8;
+          merged[tag] = Math.max(merged[tag] || 1.0, Number(boost.toFixed(2)));
+        }
+        activeTasteWeights = merged;
+      }
+
+      document.getElementById("libCount").textContent = ownedTitles.size;
+      document.getElementById("libSource").textContent = sourceLabel;
+      renderTastePills();
+    }
+
+    function renderTastePills() {
+      const container = document.getElementById("tasteProfilePills");
+      container.innerHTML = "";
+      Object.entries(activeTasteWeights)
+        .filter(([, w]) => w > 1.0)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 14)
+        .forEach(([tag, weight]) => {
+          const span = document.createElement("span");
+          span.className = "pill boost";
+          span.textContent = `${tag} (${weight}x)`;
+          container.appendChild(span);
+        });
+    }
+
+    async function loadStores() {
+      if (Object.keys(storeMap).length > 0) return;
+      try {
+        const res = await fetch("https://www.cheapshark.com/api/1.0/stores");
+        const stores = await res.json();
+        stores.forEach(s => { storeMap[s.storeID] = s.storeName; });
+      } catch (e) {
+        console.warn("Could not fetch CheapShark stores list:", e);
+      }
+    }
+
+    function scoreDeal(deal) {
+      const title = deal.title || "";
+      const norm = normalizeTitle(title);
+      const normalPrice = parseFloat(deal.normalPrice || "0");
+      const savings = parseFloat(deal.savings || "0");
+      const steamRating = parseInt(deal.steamRatingPercent || "0", 10);
+      const releaseUnix = parseInt(deal.releaseDate || "0", 10);
+      const releaseYear = releaseUnix > 0 ? new Date(releaseUnix * 1000).getUTCFullYear() : 2018;
+
+      const isLikelyIndie = normalPrice > 0 && normalPrice <= 29.99;
+      const indieScore = isLikelyIndie ? 30 : (normalPrice <= 39.99 ? 12 : 0);
+
+      let hwTier = 2;
+      let hwLabel = "Tier 2 · Tunable 1080p/FSR";
+      let hwMultiplier = 1.0;
+
+      const lowerTitle = title.toLowerCase();
+      const looksHeavyAAA = normalPrice >= 59.99 && releaseYear >= 2022;
+      const hasHeavyKeyword = HEAVY_AAA_KEYWORDS.some(k => lowerTitle.includes(k)) && normalPrice >= 49.99;
+
+      if (looksHeavyAAA || hasHeavyKeyword) {
+        hwTier = 3;
+        hwLabel = "Tier 3 · Heavy for 4GB VRAM";
+        hwMultiplier = 0.25;
+      } else if (isLikelyIndie || releaseYear <= 2019) {
+        hwTier = 1;
+        hwLabel = "Tier 1 · Native 60–120 FPS";
+        hwMultiplier = 1.25;
+      }
+
+      let affinityScore = 0;
+      for (const [tag, weight] of Object.entries(activeTasteWeights)) {
+        const tagNorm = normalizeTitle(tag);
+        if (tagNorm.length > 3 && norm.includes(tagNorm)) {
+          affinityScore += weight * 12;
+        }
+      }
+
+      const metaScore = parseInt(deal.metacriticScore || "0", 10);
+      const dealRatingVal = parseFloat(deal.dealRating || "0");
+      const qualitySignal = steamRating > 0
+        ? Math.max(0, steamRating - 70) * 0.6
+        : (metaScore > 0 ? Math.max(0, metaScore - 70) * 0.6 : dealRatingVal * 2.5);
+
+      const dealQuality = (savings * 0.25) + qualitySignal;
+      const rawScore = indieScore + affinityScore + dealQuality;
+      const finalScore = Math.round(rawScore * hwMultiplier);
+
+      return {
+        finalScore,
+        isLikelyIndie,
+        hwTier,
+        hwLabel,
+        releaseYear,
+        steamRating,
+        metaScore
+      };
+    }
+
+    function updateSocBadge() {
+      const soc = document.getElementById("s26Soc").value;
+      const badge = document.getElementById("s26Badge");
+      badge.textContent = soc === "exynos2600"
+        ? "S26 GameNative: Exynos 2600 (RADV)"
+        : "S26+ GameNative: Snapdragon 8 Elite Gen 5";
+    }
+
+    async function scanDeals() {
+      const btn = document.getElementById("scanBtn");
+      const status = document.getElementById("statusText");
+      const grid = document.getElementById("resultsGrid");
+      btn.disabled = true;
+      status.textContent = "Fetching live deals from CheapShark...";
+      grid.innerHTML = "";
+
+      await loadStores();
+
+      const storeID = document.getElementById("storeSelect").value;
+      const maxPrice = document.getElementById("maxPrice").value || 25;
+      const minRating = parseInt(document.getElementById("minRating").value || "0", 10);
+      const hwMode = document.getElementById("hwMode").value;
+      const socProfile = document.getElementById("s26Soc").value;
+      const minGnGrade = document.getElementById("minGnGrade").value;
+      const onSaleOnly = document.getElementById("onSaleOnly").checked;
+
+      const isGog = storeID === "7";
+      const params = new URLSearchParams({
+        upperPrice: maxPrice,
+        pageSize: "60",
+        sortBy: "DealRating"
+      });
+      if (onSaleOnly) params.set("onSale", "1");
+      if (!isGog && storeID === "1") params.set("steamworks", "1");
+      if (storeID) params.set("storeID", storeID);
+
+      try {
+        const [p0, p1] = await Promise.all([
+          fetch(`https://www.cheapshark.com/api/1.0/deals?${params}&pageNumber=0`).then(r => r.json()),
+          fetch(`https://www.cheapshark.com/api/1.0/deals?${params}&pageNumber=1`).then(r => r.json())
+        ]);
+
+        const allDeals = [...(Array.isArray(p0) ? p0 : []), ...(Array.isArray(p1) ? p1 : [])];
+        const seenGames = new Set();
+        const ranked = [];
+        const minRank = GRADE_RANK[minGnGrade] || 1;
+
+        for (const deal of allDeals) {
+          const norm = normalizeTitle(deal.title);
+          const appId = deal.steamAppID ? String(deal.steamAppID) : "";
+
+          if (ownedTitles.has(norm) || (appId && ownedAppIds.has(appId))) continue;
+          if (seenGames.has(norm)) continue;
+
+          const rating = parseInt(deal.steamRatingPercent || "0", 10);
+          if (minRating > 0 && rating > 0 && rating < minRating) continue;
+
+          seenGames.add(norm);
+
+          const meta = scoreDeal(deal);
+          if (hwMode === "strict" && meta.hwTier === 3) continue;
+          if (hwMode === "indie" && meta.hwTier !== 1) continue;
+
+          const gn = estimateGameNativeRating(deal, meta, socProfile);
+          if ((GRADE_RANK[gn.grade] || 0) < minRank) continue;
+
+          ranked.push({ deal, meta, gn });
+        }
+
+        ranked.sort((a, b) => b.meta.finalScore - a.meta.finalScore);
+
+        const storeLabel = isGog ? "GOG (DRM-free)" : (storeMap[storeID] || "All Stores");
+        status.textContent = `Scanned ${allDeals.length} entries on ${storeLabel} → ${ranked.length} unowned matches (S26 GN min: ${minGnGrade}).`;
+
+        ranked.slice(0, 48).forEach(({ deal, meta, gn }) => {
+          const card = document.createElement("article");
+          card.className = "card";
+          const storeName = storeMap[deal.storeID] || `Store #${deal.storeID}`;
+          const savingsPct = Math.round(parseFloat(deal.savings || "0"));
+          const tierClass = meta.hwTier === 1 ? "tier1" : "tier2";
+          const ratingText = meta.steamRating > 0
+            ? `Steam Rating: ${meta.steamRating}% (${deal.steamRatingCount || 0})`
+            : (meta.metaScore > 0 ? `Metacritic: ${meta.metaScore}` : `Deal Rating: ${deal.dealRating || "N/A"}`);
+
+          card.innerHTML = `
+            <div class="card-top">
+              <img src="${deal.thumb}" alt="" loading="lazy" />
+              <div>
+                <h3 class="card-title">${deal.title}</h3>
+                <div class="card-meta">
+                  ${storeName} · ${ratingText} · ${meta.releaseYear}
+                </div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="scores">
+                <span class="chip">Match Score: ${meta.finalScore}</span>
+                <span class="chip ${tierClass}">${meta.hwLabel}</span>
+                <span class="chip ${gn.chipClass}">${gn.label}</span>
+                ${meta.isLikelyIndie ? '<span class="chip indie">Indie / AA Price Tier</span>' : ''}
+              </div>
+              <div class="card-footer">
+                <div class="price-box">
+                  <span class="sale-price">$${deal.salePrice}</span>
+                  <span class="orig-price">$${deal.normalPrice}</span>
+                  ${savingsPct > 0 ? `<span class="chip">-${savingsPct}%</span>` : '<span class="chip">Catalog</span>'}
+                </div>
+                <a class="deal-btn" href="https://www.cheapshark.com/redirect?dealID=${encodeURIComponent(deal.dealID)}" target="_blank" rel="noopener">
+                  View Deal ↗
+                </a>
+              </div>
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+      } catch (err) {
+        status.textContent = `Error querying CheapShark API: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById("libFile").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const text = await file.text();
+      if (file.name.endsWith(".json")) {
+        ingestLibrary(JSON.parse(text), file.name);
+      } else {
+        ingestLibrary(parseCSV(text), file.name);
+      }
+      document.getElementById("statusText").textContent = `Loaded ${ownedTitles.size} owned games from ${file.name}. Ready to scan.`;
+    });
+
+    document.getElementById("s26Soc").addEventListener("change", updateSocBadge);
+    document.getElementById("scanBtn").addEventListener("click", scanDeals);
+
+    updateSocBadge();
+    ingestLibrary(EMBEDDED_LIBRARY, "embedded 326 CSV");
+    (async () => {
+      try {
+        const res = await fetch("./steam_owned_games_enriched.json");
+        if (res.ok) {
+          ingestLibrary(await res.json(), "steam_owned_games_enriched.json");
+          return;
+        }
+      } catch (_) {}
+      try {
+        const res = await fetch("./steam_owned_games.csv");
+        if (res.ok) {
+          ingestLibrary(parseCSV(await res.text()), "steam_owned_games.csv");
+        }
+      } catch (_) {}
+    })();
+  </script>
+</body>
+</html>
